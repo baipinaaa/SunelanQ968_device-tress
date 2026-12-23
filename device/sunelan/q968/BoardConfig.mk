@@ -81,8 +81,6 @@ TARGET_COPY_OUT_VENDOR_DLKM := vendor_dlkm
 
 # A/B + virtual A/B metadata
 AB_OTA_UPDATER := true
-PRODUCT_USE_DYNAMIC_PARTITIONS := true
-PRODUCT_BUILD_SUPER_PARTITION := false
 
 # Filesystems / userdata metadata
 TARGET_USERIMAGES_USE_EXT4 := true
