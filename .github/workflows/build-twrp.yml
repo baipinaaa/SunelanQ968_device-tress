@@ -24,6 +24,15 @@ jobs:
       # paired with the twrp-12.1 minimal manifest.
       TWRP_MANIFEST_BRANCH: twrp-12.1
       DEVICE: q968
+      # Accelerate rebuilds: cache the repo object store and Make-module ccache.
+      USE_CCACHE: "1"
+      CCACHE_EXEC: /usr/bin/ccache
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_COMPRESS: "1"
+      CCACHE_MAXSIZE: 2G
+      CCACHE_COMPILERCHECK: content
+      CCACHE_SLOPPINESS: time_macros,include_file_mtime,file_macro
+      CCACHE_BASEDIR: /
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -33,7 +42,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             ca-certificates git curl python3 python-is-python3 \
-            build-essential bison flex zip unzip bc cpio rsync lz4 \
+            build-essential bison flex zip unzip bc cpio rsync lz4 ccache \
             libssl-dev libelf-dev libncurses-dev libxml2-utils xsltproc fontconfig
           python3 --version
 
@@ -57,10 +66,29 @@ jobs:
           echo "$HOME/bin" >> "$GITHUB_PATH"
           "$HOME/bin/repo" --version
 
+      - name: Prepare cache directories
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/src" "$GITHUB_WORKSPACE/.ccache"
+
+      - name: Restore repo cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/src/.repo
+          key: twrp-repo-q968-12.1-${{ github.run_id }}
+          restore-keys: |
+            twrp-repo-q968-12.1-
+
+      - name: Restore ccache
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/.ccache
+          key: twrp-ccache-q968-${{ github.run_id }}
+          restore-keys: |
+            twrp-ccache-q968-
+
       - name: Init and sync TWRP minimal manifest
         run: |
           export PATH="$HOME/bin:$PATH"
-          mkdir -p "$GITHUB_WORKSPACE/src"
           cd "$GITHUB_WORKSPACE/src"
           repo init --depth=1 -u "$TWRP_MANIFEST_URL" -b "$TWRP_MANIFEST_BRANCH"
           repo sync -c -j"$(nproc)" --force-sync --no-clone-bundle --no-tags
@@ -80,12 +108,23 @@ jobs:
           cd "$GITHUB_WORKSPACE/src"
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL=C
+          export USE_CCACHE=1
+          export CCACHE_EXEC=/usr/bin/ccache
+          ccache --version
+          ccache -s || true
           # Android envsetup functions reference unset variables such as TOP;
           # keep nounset disabled for the whole build step.
           set +u
           source build/envsetup.sh
           lunch twrp_q968-eng
           mka -j"$(nproc)" bootimage
+
+      - name: Report cache and build size
+        if: always()
+        run: |
+          ccache -s || true
+          du -sh "$GITHUB_WORKSPACE/.ccache" "$GITHUB_WORKSPACE/src/.repo" \
+            "$GITHUB_WORKSPACE/src/out" 2>/dev/null || true
 
       - name: Pack final recovery-as-boot image
         run: |
