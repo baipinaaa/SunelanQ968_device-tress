@@ -25,18 +25,32 @@ tools/                             本地解包/分析工具（可选提交）
 
 ## 云端构建流程（workflow 自动执行）
 
-1. `repo init/sync` TWRP minimal manifest（`twrp-12.1`）并本地覆盖
-   `bootable/recovery` 为 `TeamWin/android-13`；
+当前云端编译**已成功**：run 8（commit `ae5b6af`）42m49s 完成，artifact 静态校验见
+`logs/S3-2_artifact_run8.md`。
+
+实际分支组合（因 minimal manifest 无 `twrp-13`，且 TeamWin `android-13` recovery
+为旧 `3.6.2_12` 需要 Android 13 build/soong）：**minimal manifest `twrp-12.1` +
+TeamWin recovery/vendor `android-12.1`（TWRP 3.7.1_12）**，两者完全一致。
+
+1. 恢复/保存 `src/.repo` 与 `.ccache` 缓存后 `repo init/sync` TWRP minimal manifest
+   `twrp-12.1`；
 2. 复制 `device/sunelan/q968`，用 `build/extract_boot.py` 从 `boot.img`
    提取内核到 `prebuilt/Image`（并 `chmod +x` prebuilt vendor 二进制）；
 3. `lunch twrp_q968-eng`，`mka bootimage`（recovery-as-boot）；
+   已启用 `USE_CCACHE=1`（Make 模块）并按 `run_id` 保存滚动缓存；
 4. `build/pack_recovery.py` 用 `boot.img` 内核 + 编译出的 TWRP ramdisk
    打包，保留 stock vbmeta 并重建 AVBf footer；
 5. 上传 artifact：`out/twrp-q968-boot.img`、`.sha256`、raw build 镜像。
 
+## 编译加速
+
+- 已加入 `actions/cache@v4`：`src/.repo`（repo 同步复用）与 `.ccache`（ccache）。
+- 构建日志末尾会输出 `ccache -s`、`.ccache`、`src/.repo`、`src/out` 体积，
+  用于评估下一轮是否缓存 `src/out`。
+- 首次构建（无缓存）：sync 3m46s + build 38m34s；下一轮构建可对比日志评估提速效果。
+
 ## 已知待真机确认项
 
-- `twrp-12.1` 平台 + `android-13` recovery 分支组合首次云端编译可能需少量适配；
 - 背光节点 `/sys/class/backlight/sprd_backlight/brightness`、最大亮度 255、
   density 480 需真机验证；
 - KeyMint AIDL 2.0 / Trusty 解密链路需真机验证；若 TWRP 不兼容，先 format data

@@ -70,10 +70,15 @@
 
 - workflow：`twrp/.github/workflows/build-twrp.yml`（仓库根即 `twrp/` 时对应
   `.github/workflows/build-twrp.yml`），**仅 main 分支** 触发（push/手动）。
-- 方案：minimal manifest `twrp-12.1` + local manifest 将 `bootable/recovery`
-  覆盖为 TeamWin `android-13` 分支；lunch `twrp_q968-eng`；`mka bootimage`；
-  最后用 `pack_recovery.py` 以项目 `boot.img` 内核重新打包（stock vbmeta + AVBf）。
+- 方案：minimal manifest `twrp-12.1` + TeamWin recovery/vendor `android-12.1`
+  （TWRP 3.7.1_12，因无 `twrp-13` 分支且 TeamWin `android-13` 为旧 3.6.2_12）；
+  lunch `twrp_q968-eng`；`mka bootimage`；最后用 `pack_recovery.py` 以项目
+  `boot.img` 内核重新打包（stock vbmeta + AVBf）。
 - 构建前从 `boot.img` 提取 `prebuilt/Image`；不本地编译。
+- 加速：`actions/cache` 缓存 `src/.repo` 与 `.ccache`，启用 `USE_CCACHE=1`
+  （Make 模块），并输出各目录体积。
+- 首次成功构建：run 8 / commit `ae5b6af`，42m49s 完成（build step 38m34s）；
+  artifact 静态校验见 `twrp/logs/S3-2_artifact_run8.md`。
 
 ## 静态验证已完成
 
