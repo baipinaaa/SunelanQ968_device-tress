@@ -1,0 +1,8 @@
+# Local forensic/extraction outputs (large, not for GitHub)
+extract/
+stock/
+logs/
+out/
+build/selftest_boot.img
+__pycache__/
+*.pyc

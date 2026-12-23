@@ -1,0 +1,124 @@
+name: Build TWRP for Sunelan Q968
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: twrp-q968-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      TWRP_MANIFEST_URL: https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git
+      # The minimal manifest has no twrp-13 branch; use the stable twrp-12.1
+      # platform and override bootable/recovery to TeamWin android-13 (TWRP 13).
+      TWRP_MANIFEST_BRANCH: twrp-12.1
+      TWRP_RECOVERY_BRANCH: android-13
+      DEVICE: q968
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ca-certificates git curl python3 python-is-python3 \
+            build-essential bison flex zip unzip bc cpio rsync lz4 \
+            libssl-dev libelf-dev libncurses-dev libxml2-utils xsltproc fontconfig
+          python3 --version
+
+      - name: Add swap (Android builds need more memory)
+        run: |
+          if ! sudo fallocate -l 8G /mnt/swapfile; then
+            sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=8192
+          fi
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          free -h
+
+      - name: Install repo tool
+        run: |
+          mkdir -p "$HOME/bin"
+          if ! curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/bin/repo"; then
+            curl -fsSL https://raw.githubusercontent.com/GerritCodeReview/git-repo/main/repo -o "$HOME/bin/repo"
+          fi
+          chmod +x "$HOME/bin/repo"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          "$HOME/bin/repo" --version
+
+      - name: Init and sync TWRP minimal manifest
+        run: |
+          export PATH="$HOME/bin:$PATH"
+          mkdir -p "$GITHUB_WORKSPACE/src"
+          cd "$GITHUB_WORKSPACE/src"
+          repo init --depth=1 -u "$TWRP_MANIFEST_URL" -b "$TWRP_MANIFEST_BRANCH"
+          mkdir -p .repo/local_manifests
+          cat > .repo/local_manifests/q968.xml <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <manifest>
+            <remove-project name="android_bootable_recovery"/>
+            <project path="bootable/recovery" name="android_bootable_recovery" remote="TeamWin" revision="${TWRP_RECOVERY_BRANCH}" clone-depth="1" />
+          </manifest>
+          EOF
+          repo sync -c -j"$(nproc)" --force-sync --no-clone-bundle --no-tags
+
+      - name: Prepare device tree and kernel Image
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/src/device/sunelan"
+          cp -a "$GITHUB_WORKSPACE/device/sunelan/q968" "$GITHUB_WORKSPACE/src/device/sunelan/"
+          python3 "$GITHUB_WORKSPACE/build/extract_boot.py" \
+            --boot "$GITHUB_WORKSPACE/boot.img" \
+            --kernel-out "$GITHUB_WORKSPACE/src/device/sunelan/q968/prebuilt/Image"
+          chmod +x "$GITHUB_WORKSPACE/src/device/sunelan/q968/prebuilt/vendor/bin/"* \
+                   "$GITHUB_WORKSPACE/src/device/sunelan/q968/prebuilt/vendor/bin/hw/"*
+
+      - name: Build TWRP (bootimage / recovery-as-boot)
+        run: |
+          cd "$GITHUB_WORKSPACE/src"
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export LC_ALL=C
+          set +u
+          source build/envsetup.sh
+          lunch twrp_q968-eng
+          set -u
+          mka -j"$(nproc)" bootimage
+
+      - name: Pack final recovery-as-boot image
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          BUILT_IMG="$GITHUB_WORKSPACE/src/out/target/product/q968/boot.img"
+          if [ ! -f "$BUILT_IMG" ]; then
+            BUILT_IMG="$GITHUB_WORKSPACE/src/out/target/product/q968/recovery.img"
+          fi
+          ls -lh "$BUILT_IMG"
+          python3 "$GITHUB_WORKSPACE/build/pack_recovery.py" \
+            --stock-boot "$GITHUB_WORKSPACE/boot.img" \
+            --recovery-image "$BUILT_IMG" \
+            --output "$GITHUB_WORKSPACE/out/twrp-q968-boot.img" \
+            --vbmeta-mode stock
+          python3 "$GITHUB_WORKSPACE/build/extract_boot.py" \
+            --boot "$GITHUB_WORKSPACE/out/twrp-q968-boot.img" --inspect
+          cd "$GITHUB_WORKSPACE/out"
+          sha256sum twrp-q968-boot.img > twrp-q968-boot.img.sha256
+          cp "$BUILT_IMG" twrp-q968-raw-build.img || true
+          ls -lh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: twrp-q968-recovery-${{ github.run_number }}
+          path: |
+            out/twrp-q968-boot.img
+            out/twrp-q968-boot.img.sha256
+            out/twrp-q968-raw-build.img
+          retention-days: 30

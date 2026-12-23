@@ -1,0 +1,35 @@
+# ueventd device permissions for Sunelan Q968 (YQ5 / Unisoc UMS9620)
+
+/dev/null                    0666   root       root
+/dev/zero                    0666   root       root
+/dev/full                    0666   root       root
+/dev/random                  0666   root       root
+/dev/urandom                 0666   root       root
+/dev/ptmx                    0666   root       root
+/dev/tty                     0666   root       root
+
+/dev/block/by-name/miscdata  0660   root       system
+/dev/block/by-name/persist   0660   system     system
+/dev/block/by-name/sysdumpdb 0660   system     system
+/dev/mmcblk0rpmb             0660   root       system
+
+/dev/binder                  0666   root       root
+/dev/hwbinder                0666   root       root
+/dev/vndbinder               0666   root       root
+
+/dev/dri/*                   0666   root       graphics
+/dev/graphics/*              0660   root       graphics
+/dev/input/*                 0660   root       input
+/dev/snd/*                   0660   system     audio
+/dev/dma_heap/*              0444   system     system
+
+/dev/trusty-ipc-dev0         0660   root       root
+/dev/tshm                    0660   root       root
+/dev/rpmb0                   0660   root       root
+/dev/trusty                  0660   root       root
+/dev/tty0                    0660   root       system
+/dev/usb_accessory           0660   root       usb
+
+# Firmware search paths used by stock display/touch/wireless drivers
+firmware_directories /etc/firmware/ /odm/firmware/ /vendor/firmware/ /firmware/image/
+uevent_socket_rcvbuf_size 16M

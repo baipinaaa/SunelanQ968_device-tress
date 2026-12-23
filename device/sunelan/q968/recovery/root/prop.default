@@ -1,0 +1,7 @@
+# Device-specific recovery properties for Sunelan Q968 (YQ5)
+ro.hardware=YQ5
+ro.sf.lcd_density=480
+sys.usb.controller=musb-hdrc.0.auto
+sys.usb.configfs=1
+persist.sys.usb.config=adb
+ro.adb.secure=0
