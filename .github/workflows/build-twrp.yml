@@ -89,10 +89,11 @@ jobs:
           cd "$GITHUB_WORKSPACE/src"
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL=C
+          # Android envsetup functions reference unset variables such as TOP;
+          # keep nounset disabled for the whole build step.
           set +u
           source build/envsetup.sh
           lunch twrp_q968-eng
-          set -u
           mka -j"$(nproc)" bootimage
 
       - name: Pack final recovery-as-boot image
