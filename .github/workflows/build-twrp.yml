@@ -18,10 +18,11 @@ jobs:
     timeout-minutes: 300
     env:
       TWRP_MANIFEST_URL: https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git
-      # The minimal manifest has no twrp-13 branch; use the stable twrp-12.1
-      # platform and override bootable/recovery to TeamWin android-13 (TWRP 13).
+      # Minimal-manifest has no twrp-13 branch. TeamWin's android-13 recovery
+      # branch is an old 3.6.2_12 tree requiring an Android 13 build/soong;
+      # the maintained TWRP for Android 13 devices is 3.7.1_12 (android-12.1),
+      # paired with the twrp-12.1 minimal manifest.
       TWRP_MANIFEST_BRANCH: twrp-12.1
-      TWRP_RECOVERY_BRANCH: android-13
       DEVICE: q968
     steps:
       - name: Checkout repository
@@ -62,16 +63,6 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/src"
           cd "$GITHUB_WORKSPACE/src"
           repo init --depth=1 -u "$TWRP_MANIFEST_URL" -b "$TWRP_MANIFEST_BRANCH"
-          mkdir -p .repo/local_manifests
-          cat > .repo/local_manifests/q968.xml <<EOF
-          <?xml version="1.0" encoding="UTF-8"?>
-          <manifest>
-            <remove-project name="android_bootable_recovery"/>
-            <project path="bootable/recovery" name="android_bootable_recovery" remote="TeamWin" revision="${TWRP_RECOVERY_BRANCH}" clone-depth="1" />
-            <remove-project name="android_vendor_twrp"/>
-            <project path="vendor/twrp" name="android_vendor_twrp" remote="TeamWin" revision="${TWRP_RECOVERY_BRANCH}" clone-depth="1" />
-          </manifest>
-          EOF
           repo sync -c -j"$(nproc)" --force-sync --no-clone-bundle --no-tags
 
       - name: Prepare device tree and kernel Image
