@@ -8,6 +8,7 @@ PRODUCT_CHARACTERISTICS := default
 
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
 PRODUCT_BUILD_SUPER_PARTITION := false
+PRODUCT_PROPERTY_OVERRIDES += ro.twrp.vendor_boot=true
 AB_OTA_PARTITIONS := \
     boot \
     dtbo \

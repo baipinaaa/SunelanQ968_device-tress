@@ -93,17 +93,14 @@ jobs:
           repo init --depth=1 -u "$TWRP_MANIFEST_URL" -b "$TWRP_MANIFEST_BRANCH"
           repo sync -c -j"$(nproc)" --force-sync --no-clone-bundle --no-tags
 
-      - name: Prepare device tree and kernel Image
+      - name: Prepare device tree
         run: |
           mkdir -p "$GITHUB_WORKSPACE/src/device/sunelan"
           cp -a "$GITHUB_WORKSPACE/device/sunelan/q968" "$GITHUB_WORKSPACE/src/device/sunelan/"
-          python3 "$GITHUB_WORKSPACE/build/extract_boot.py" \
-            --boot "$GITHUB_WORKSPACE/boot.img" \
-            --kernel-out "$GITHUB_WORKSPACE/src/device/sunelan/q968/prebuilt/Image"
           chmod +x "$GITHUB_WORKSPACE/src/device/sunelan/q968/prebuilt/vendor/bin/"* \
                    "$GITHUB_WORKSPACE/src/device/sunelan/q968/prebuilt/vendor/bin/hw/"*
 
-      - name: Build TWRP (bootimage / recovery-as-boot)
+      - name: Build TWRP (vendor_boot recovery)
         run: |
           cd "$GITHUB_WORKSPACE/src"
           export ALLOW_MISSING_DEPENDENCIES=true
@@ -117,7 +114,7 @@ jobs:
           set +u
           source build/envsetup.sh
           lunch twrp_q968-eng
-          mka -j"$(nproc)" bootimage
+          mka -j"$(nproc)" vendorbootimage
 
       - name: Report cache and build size
         if: always()
@@ -126,32 +123,28 @@ jobs:
           du -sh "$GITHUB_WORKSPACE/.ccache" "$GITHUB_WORKSPACE/src/.repo" \
             "$GITHUB_WORKSPACE/src/out" 2>/dev/null || true
 
-      - name: Pack final recovery-as-boot image
+      - name: Pack final vendor_boot recovery image
         run: |
           mkdir -p "$GITHUB_WORKSPACE/out"
-          BUILT_IMG="$GITHUB_WORKSPACE/src/out/target/product/q968/boot.img"
-          if [ ! -f "$BUILT_IMG" ]; then
-            BUILT_IMG="$GITHUB_WORKSPACE/src/out/target/product/q968/recovery.img"
-          fi
+          BUILT_IMG="$GITHUB_WORKSPACE/src/out/target/product/q968/vendor_boot.img"
           ls -lh "$BUILT_IMG"
-          python3 "$GITHUB_WORKSPACE/build/pack_recovery.py" \
-            --stock-boot "$GITHUB_WORKSPACE/boot.img" \
-            --recovery-image "$BUILT_IMG" \
-            --output "$GITHUB_WORKSPACE/out/twrp-q968-boot.img" \
-            --vbmeta-mode stock
-          python3 "$GITHUB_WORKSPACE/build/extract_boot.py" \
-            --boot "$GITHUB_WORKSPACE/out/twrp-q968-boot.img" --inspect
+          python3 "$GITHUB_WORKSPACE/build/pack_vendor_boot.py" \
+            --built-vendor-boot "$BUILT_IMG" \
+            --vbmeta "$GITHUB_WORKSPACE/device/sunelan/q968/prebuilt/vendor_boot_vbmeta.bin" \
+            --dtb "$GITHUB_WORKSPACE/device/sunelan/q968/prebuilt/dtb" \
+            --output "$GITHUB_WORKSPACE/out/twrp-q968-vendor_boot.img" \
+            --part-size 104857600
           cd "$GITHUB_WORKSPACE/out"
-          sha256sum twrp-q968-boot.img > twrp-q968-boot.img.sha256
-          cp "$BUILT_IMG" twrp-q968-raw-build.img || true
+          sha256sum twrp-q968-vendor_boot.img > twrp-q968-vendor_boot.img.sha256
+          cp "$BUILT_IMG" twrp-q968-vendor_boot-raw.img || true
           ls -lh
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: twrp-q968-recovery-${{ github.run_number }}
+          name: twrp-q968-vendor-boot-${{ github.run_number }}
           path: |
-            out/twrp-q968-boot.img
-            out/twrp-q968-boot.img.sha256
-            out/twrp-q968-raw-build.img
+            out/twrp-q968-vendor_boot.img
+            out/twrp-q968-vendor_boot.img.sha256
+            out/twrp-q968-vendor_boot-raw.img
           retention-days: 30

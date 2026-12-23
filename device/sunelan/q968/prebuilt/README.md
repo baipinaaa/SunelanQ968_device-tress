@@ -1,7 +1,19 @@
-# Prebuilt kernel
+# Prebuilt vendor_boot recovery inputs
 
-`prebuilt/Image` is extracted from the approved kernel input `G:/AIWORK/SunelanQ968/boot.img`
-(header v4, kernel_size 31,506,944 bytes) by the build workflow / packaging script.
-It is not committed as a binary in this tree to keep the device tree reviewable;
-the GitHub Actions workflow extracts it from the repository's `boot.img` before building.
-If you build locally (not allowed in this project), place the extracted `Image` here.
+Q968 is an Android 13 GKI device: the stock `boot` partition (GKI kernel + generic
+first-stage ramdisk) stays untouched and TWRP is built as the `vendor_boot` ramdisk.
+
+This directory contains:
+
+- `dtb`: stock `vendor_boot` DTB blob (160,163 bytes, extracted from
+  `twrp/stock/vendor_boot_a.bin` at offset 23,310,336; identical to
+  `recon/raw/dtb_vendor.dtb`).
+- `vendor_boot_vbmeta.bin`: stock `vendor_boot` embedded AVB0 vbmeta (2,240 bytes,
+  extracted from `twrp/stock/vendor_boot_a.bin` at offset 23,478,272). Used by
+  `build/pack_vendor_boot.py` to append the unmodified stock vbmeta + AVBf footer.
+
+The stock vendor ramdisk first-stage files and 157 kernel modules are in
+`../recovery/root/first_stage_ramdisk/` and `../recovery/root/lib/modules/`.
+
+`prebuilt/Image` is no longer used: the workflow builds `vendorbootimage` with
+`TARGET_NO_KERNEL := true` and keeps the stock boot image unchanged.

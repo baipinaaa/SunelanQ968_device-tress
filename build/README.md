@@ -42,33 +42,36 @@
 ### `extract_boot.py`
 
 读取 header v3/v4 的 boot 镜像，解析 kernel/ramdisk/AVBf footer/vbmeta，
-可用于从 `boot.img` 提取 `prebuilt/Image` 和检查产物：
+可用于检查 boot 镜像（当前 vendor_boot 方案不再使用内核输入）：
 
 ```bash
-python3 build/extract_boot.py --boot boot.img --kernel-out device/sunelan/q968/prebuilt/Image
 python3 build/extract_boot.py --boot boot.img --inspect
 ```
 
-### `pack_recovery.py`
+### `pack_vendor_boot.py`（当前使用）
 
-把「用户提供的 `boot.img` 内核」与「TWRP 编译出的 recovery ramdisk」打成
-recovery-as-boot 镜像（boot header v4、page 4096、64 MiB 分区）：
+把 TWRP 构建出的 `vendor_boot.img`（header v4、lz4 legacy ramdisk、stock DTB）
+校验并追加 stock vendor_boot vbmeta 与 AVBf footer，填充到 104,857,600 B：
 
 ```bash
-python3 build/pack_recovery.py \
-  --stock-boot boot.img \
-  --recovery-image out/target/product/q968/recovery.img \
-  --output out/twrp-q968-boot.img \
-  --vbmeta-mode stock
+python3 build/pack_vendor_boot.py \
+  --built-vendor-boot out/target/product/q968/vendor_boot.img \
+  --vbmeta device/sunelan/q968/prebuilt/vendor_boot_vbmeta.bin \
+  --dtb device/sunelan/q968/prebuilt/dtb \
+  --output out/twrp-q968-vendor_boot.img \
+  --part-size 104857600
 ```
 
-- 内核段来自 `--stock-boot`（即项目根 `boot.img`，BakaSU 内核）；
-- ramdisk 段来自 `--recovery-image`（Android/TWRP 构建输出）或 `--ramdisk`；
-- header 复制 stock v4 头并更新 kernel/ramdisk size，保留 os_version/cmdline；
-- `--vbmeta-mode stock`（默认）：沿用 stock `boot.img` 内嵌的未改动 AVB0 vbmeta，
-  放在新 image_end 后并重建 AVBf footer（与 `recon/mkbootavb.py` 一致）；
-- `--vbmeta-mode none`：不写 vbmeta/footer，仅生成纯 boot 镜像；
-- 脚本末尾重新解析自身输出，校验 kernel/ramdisk/vbmeta 与输入逐字节一致。
+- 校验 vendor_boot magic/version 4/page 4096/header 2128/table entry 108；
+- 校验 ramdisk/DTB/table 布局和 DTB 与 stock 一致；
+- 追加 stock vbmeta（2240 B）并重建 AVBf footer，自检输出可重新解析；
+- `--inspect-only` 只解析不写文件；`--stock-vendor-boot` 可从完整原厂
+  vendor_boot 镜像提取 vbmeta。
+
+### `pack_recovery.py`（旧 recovery-as-boot，已废弃）
+
+历史脚本，用于把 `boot.img` 内核与 TWRP recovery ramdisk 打成 boot 分区镜像；
+run 8 真机卡第一屏后已改用 `pack_vendor_boot.py`，保留仅供取证/参考。
 
 ### vbmeta / 刷机风险提示
 
@@ -78,5 +81,7 @@ python3 build/pack_recovery.py \
 - 若需要关闭校验，可在 bootloader 解锁后按常规方式用 Android `avbtool`
   （或 TWRP 自带）生成 `--flags 2`/`3` 的 vbmeta 并 `fastboot flash vbmeta`，
   该操作会触发数据清除/需要用户明确确认，**本阶段不做**。
-- 刷机前备份原 `boot_a.bin`；回滚用 `fastboot flash boot boot_a.bin`。
+- 刷机前备份原 `boot_a.bin` 与 `vendor_boot_a.bin`；当前方案刷 `vendor_boot`，
+  回滚用 `fastboot flash vendor_boot vendor_boot_a.bin`，并确保 `boot` 已恢复原厂
+  `boot_a.bin`（或 ramdisk 相同的项目 `boot.img`）。
 - 本阶段只生成脚本与离线文件，不本地编译、不刷机。
