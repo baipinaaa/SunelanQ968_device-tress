@@ -8,6 +8,8 @@ DEVICE_PATH := device/sunelan/q968
 ALLOW_MISSING_DEPENDENCIES := true
 BUILD_BROKEN_USES_NETWORK := true
 BUILD_BROKEN_DUP_RULES := true
+# Stock TEE binaries/libs are copied directly into recovery/root/vendor
+BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
 
 # Architecture
 TARGET_ARCH := arm64
