@@ -100,6 +100,12 @@ jobs:
           chmod +x "$GITHUB_WORKSPACE/src/device/sunelan/q968/prebuilt/vendor/bin/"* \
                    "$GITHUB_WORKSPACE/src/device/sunelan/q968/prebuilt/vendor/bin/hw/"*
 
+      - name: Patch recovery DRM backend for Unisoc
+        run: |
+          SRC="$GITHUB_WORKSPACE/src/bootable/recovery/minuitwrp/graphics_drm.cpp"
+          cp "$GITHUB_WORKSPACE/device/sunelan/q968/prebuilt/graphics_drm.cpp" "$SRC"
+          ls -l "$SRC"
+
       - name: Build TWRP (vendor_boot recovery)
         run: |
           cd "$GITHUB_WORKSPACE/src"

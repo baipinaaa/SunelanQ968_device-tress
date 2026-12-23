@@ -122,19 +122,26 @@ TW_THEME := portrait_hdpi
 TW_DEFAULT_LANGUAGE := zh_CN
 TW_EXTRA_LANGUAGES := true
 TW_SCREEN_BLANK_ON_BOOT := false
-TW_BRIGHTNESS_PATH := "/sys/class/backlight/sprd_backlight/brightness"
+TW_BRIGHTNESS_PATH := "/sys/devices/platform/backlight/backlight/sprd_backlight/brightness"
 TW_MAX_BRIGHTNESS := 255
 TW_DEFAULT_BRIGHTNESS := 128
 
-TW_INCLUDE_CRYPTO := true
-TW_INCLUDE_CRYPTO_FBE_ONLY := true
-TW_INCLUDE_FBE_METADATA_DECRYPT := true
-TW_USE_FSCRYPT_POLICY := 2
+# Encryption/FBE support is disabled for the initial TWRP bring-up, matching
+# the working Unisoc reference device tree. Re-enable after UI/boot is stable.
+#TW_INCLUDE_CRYPTO := true
+#TW_INCLUDE_CRYPTO_FBE_ONLY := true
+#TW_INCLUDE_FBE_METADATA_DECRYPT := true
+#TW_USE_FSCRYPT_POLICY := 2
 TW_INCLUDE_REPACKTOOLS := true
 TW_INCLUDE_RESETPROP := true
 TW_INCLUDE_FASTBOOTD := true
 TW_INCLUDE_LPTOOLS := true
 TW_INCLUDE_LIBRESETPROP := true
+TW_INCLUDE_LPDUMP := true
+TARGET_USES_LOGD := true
+TWRP_INCLUDE_LOGCAT := true
+TW_INPUT_BLACKLIST := "hbtp_vm"
+BOARD_VNDK_VERSION := current
 
 # Load stock recovery modules from vendor_boot (/lib/modules) at TWRP startup
 TW_LOAD_VENDOR_MODULES := "$(shell cat $(DEVICE_PATH)/modules.load.recovery)"

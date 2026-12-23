@@ -30,6 +30,7 @@ AB_OTA_PARTITIONS := \
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/recovery.fstab:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/recovery.fstab \
     $(LOCAL_PATH)/twrp.flags:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/twrp.flags \
+    $(LOCAL_PATH)/recovery/root/init.recovery.common.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.common.rc \
     $(LOCAL_PATH)/recovery/root/init.recovery.YQ5.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.YQ5.rc \
     $(LOCAL_PATH)/recovery/root/ueventd.YQ5.rc:$(TARGET_COPY_OUT_RECOVERY)/root/ueventd.YQ5.rc \
     $(LOCAL_PATH)/recovery/root/prop.default:$(TARGET_COPY_OUT_RECOVERY)/root/prop.default
