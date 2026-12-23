@@ -2,7 +2,8 @@
 
 LOCAL_PATH := device/sunelan/q968
 
-PRODUCT_SHIPPING_API_LEVEL := 33
+# TWRP minimal manifest twrp-12.1 ships system SDK 32; keep build shipping level <=32
+PRODUCT_SHIPPING_API_LEVEL := 32
 PRODUCT_CHARACTERISTICS := default
 
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
