@@ -68,6 +68,8 @@ jobs:
           <manifest>
             <remove-project name="android_bootable_recovery"/>
             <project path="bootable/recovery" name="android_bootable_recovery" remote="TeamWin" revision="${TWRP_RECOVERY_BRANCH}" clone-depth="1" />
+            <remove-project name="android_vendor_twrp"/>
+            <project path="vendor/twrp" name="android_vendor_twrp" remote="TeamWin" revision="${TWRP_RECOVERY_BRANCH}" clone-depth="1" />
           </manifest>
           EOF
           repo sync -c -j"$(nproc)" --force-sync --no-clone-bundle --no-tags

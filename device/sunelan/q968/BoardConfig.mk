@@ -119,3 +119,7 @@ TW_INCLUDE_LIBRESETPROP := true
 # Load stock recovery modules from vendor_boot (/lib/modules) at TWRP startup
 TW_LOAD_VENDOR_MODULES := "$(shell cat $(DEVICE_PATH)/modules.load.recovery)"
 TW_LOAD_VENDOR_MODULES_EXCLUDE_GKI := true
+
+# TeamWin recovery android-13 expects makeVarsPlugin (vendor twrp android-13);
+# the twrp-12.1 build/make fork does not include it automatically.
+include vendor/twrp/soong/makevars.mk
