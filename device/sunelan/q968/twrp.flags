@@ -16,7 +16,7 @@
 
 /misc          emmc  /dev/block/by-name/misc          flags=backup=1;display="misc"
 /persist       ext4  /dev/block/by-name/persist       flags=backup=1;display="Persist";fsflags="noatime,nosuid,nodev"
-/prodnv        ext4  /dev/block/by-name/prodnv        flags=backup=1;display="Product NV";fsflags="noatime,nosuid,nodev,nomblk_io_submit,noauto_da_alloc"
+/mnt/vendor    ext4  /dev/block/by-name/prodnv        flags=backup=1;display="Product NV";fsflags="noatime,nosuid,nodev,nomblk_io_submit,noauto_da_alloc"
 /blackbox      ext4  /dev/block/by-name/blackbox      flags=display="Blackbox"
 
 # Dynamic (super) logical partitions
